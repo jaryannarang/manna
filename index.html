@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Pavement — Master Hub Orchestrator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      /* Clean Neutral Base */
+      --bg-canvas: #f6f6f4;
+      --bg-surface: #ffffff;
+      --bg-muted: #fafaf8;
+      --bg-hover: #f1f2ee;
+      --border: #e3e5e0;
+      --border-strong: #cbd2d9;
+
+      /* Trustworthy Primary Tone (Navy & Slate) */
+      --navy: #162338;
+      --navy-soft: #243654;
+      --slate-text: #334155;
+      --muted-text: #64748b;
+
+      /* Focused Accent (Deep Teal) + Functional Alert Tones */
+      --teal: #0f766e;
+      --teal-hover: #115e59;
+      --teal-tint: #f0fdfa;
+      --teal-border: #99f6e4;
+
+      --gold: #b45309;
+      --gold-tint: #fffbeb;
+      --gold-border: #fde68a;
+
+      --crimson: #b91c1c;
+      --crimson-tint: #fef2f2;
+      --crimson-border: #fecaca;
+
+      --forest: #15803d;
+      --forest-tint: #f0fdf4;
+      --forest-border: #bbf7d0;
+
+      --shadow-sm: 0 1px 2px rgba(22, 35, 56, 0.05);
+      --shadow-md: 0 6px 18px rgba(22, 35, 56, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--navy);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP NAVIGATION BAR */
+    .navbar {
+      background: var(--bg-surface);
+      border-top: 3px solid var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      background: var(--navy);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.6px;
+      border-bottom: 3px solid var(--teal);
+    }
+
+    .brand h1 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.2px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted-text);
+      margin-top: 1px;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: var(--slate-text);
+      margin-right: 4px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--forest);
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.16);
+    }
+    .dot.offline {
+      background: var(--crimson);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.16);
+    }
+
+    /* BUTTON SYSTEM */
+    .btn {
+      background: var(--bg-surface);
+      color: var(--navy);
+      border: 1px solid var(--border-strong);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: var(--navy); }
+
+    .btn-accent {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+    .btn-accent:hover { background: var(--teal-hover); border-color: var(--teal-hover); }
+
+    .btn-navy {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    .btn-navy:hover { background: var(--navy-soft); border-color: var(--navy-soft); }
+
+    .btn-subtle-teal {
+      background: var(--teal-tint);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+    .btn-subtle-teal:hover { background: #ccfbf1; }
+
+    .btn-danger {
+      background: var(--crimson-tint);
+      border-color: var(--crimson-border);
+      color: var(--crimson);
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* MAIN LAYOUT */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px 32px 56px;
+    }
+
+    /* KPI ROW */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--accent, var(--navy));
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted-text);
+    }
+
+    .kpi-value {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 7px 0 4px;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--teal-tint);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted-text);
+    }
+
+    /* PANELS */
+    .row-main {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .row-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1024px) {
+      .row-main, .row-equal { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted-text);
+      margin-top: 2px;
+    }
+
+    .chart-box { position: relative; height: 310px; width: 100%; }
+    .chart-box-sm { position: relative; height: 225px; width: 100%; }
+
+    /* GROUPED SQUARE LOCALITY MATRIX (2 NODES: 3 + 2 LOCALITIES) */
+    .node-group-box {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .node-group-box:last-of-type { margin-bottom: 0; }
+
+    .node-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--slate-text);
+    }
+
+    .sq-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .sq-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .loc-square {
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 92px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .loc-square:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .loc-square.state-dry {
+      background: var(--forest-tint);
+      border-color: #86efac;
+    }
+    .loc-square.state-open {
+      background: var(--teal-tint);
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2.5px rgba(15, 118, 110, 0.14);
+    }
+    .loc-square.state-warn {
+      background: var(--gold-tint);
+      border-color: #f59e0b;
+    }
+    .loc-square.state-offline {
+      background: var(--crimson-tint);
+      border-color: #f87171;
+    }
+
+    .sq-code {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--slate-text);
+    }
+
+    .sq-cm {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 4px 0;
+    }
+
+    .sq-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eceee9;
+      color: var(--slate-text);
+    }
+    .state-open .sq-pill    { background: var(--teal); color: #ffffff; }
+    .state-dry .sq-pill     { background: #dcfce7; color: var(--forest); }
+    .state-warn .sq-pill    { background: #fef3c7; color: var(--gold); }
+    .state-offline .sq-pill { background: #fee2e2; color: var(--crimson); }
+
+    .matrix-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted-text);
+      font-weight: 600;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* 2 DETAILED NODE CARDS */
+    .section-heading {
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.75px;
+      color: var(--slate-text);
+      margin: 24px 0 12px;
+    }
+
+    .node-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .node-cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .node-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 11px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .node-card.has-flood {
+      border-top-color: var(--teal);
+    }
+
+    .node-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .node-title-wrap h3 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .node-title-wrap span {
+      font-size: 12px;
+      color: var(--muted-text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2.5px 8.5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-ONLINE  { background: var(--forest-tint); color: var(--forest); border: 1px solid var(--forest-border); }
+    .badge-WARNING { background: var(--gold-tint); color: var(--gold); border: 1px solid var(--gold-border); }
+    .badge-OFFLINE { background: var(--crimson-tint); color: var(--crimson); border: 1px solid var(--crimson-border); }
+    .badge-IDLE    { background: #f1f2ee; color: var(--muted-text); border: 1px solid var(--border); }
+    .badge-OPEN    { background: var(--teal-tint); color: var(--teal); border: 1px solid var(--teal-border); }
+    .badge-CLOSED  { background: var(--forest-tint); color: var(--forest); border: 1px solid var(--forest-border); }
+
+    .loc-row {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .loc-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+
+    .loc-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .loc-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .loc-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loc-cm-val {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--navy);
+      min-width: 58px;
+      text-align: right;
+    }
+
+    .bar-track {
+      height: 7px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .loc-mini-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--slate-text);
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--navy); color: var(--navy); }
+    .mini-btn-open { border-color: var(--teal-border); color: var(--teal); background: var(--teal-tint); }
+    .mini-btn-open:hover { background: var(--teal); color: #ffffff; }
+
+    .node-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .node-metrics {
+      font-size: 12px;
+      color: var(--slate-text);
+      font-weight: 600;
+    }
+
+    .node-bulk-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* TABLE */
+    .search-input {
+      background: var(--bg-muted);
+      border: 1px solid var(--border-strong);
+      color: var(--navy);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--teal); background: #ffffff; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted-text);
+      background: var(--bg-muted);
+    }
+    tbody tr:hover { background: var(--bg-muted); }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--navy);
+      color: #ffffff;
+      border-left: 4px solid var(--teal);
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(22, 35, 56, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- TOP EXECUTIVE HEADER -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-mark">SP</div>
+      <div>
+        <h1>SMART PAVEMENT SYSTEM — MASTER HUB ORCHESTRATOR</h1>
+        <p>2 Field Nodes · 5 Monitored Localities · 433 MHz LoRa &amp; Store-and-Forward Telemetry</p>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div class="status-pill">
+        <span class="dot" id="mqttDot"></span>
+        <span id="mqttText">MQTT Broker: Connecting...</span>
+      </div>
+      <button class="btn" onclick="simulate('normal')">+ Sim Normal</button>
+      <button class="btn btn-accent" onclick="simulate('flood')">+ Sim Flood</button>
+      <button class="btn btn-subtle-teal" onclick="simulate('recovery')">+ Sim Dry</button>
+      <button class="btn" onclick="window.location='/api/export'">Export CSV</button>
+      <button class="btn btn-danger" onclick="clearLogs()">Clear DB</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 5 KPI SUMMARY CARDS -->
+    <section class="kpi-grid">
+      <div class="kpi-card" style="--accent: var(--navy);">
+        <div class="kpi-label">Synced DB Records</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub">Zero-loss Store-and-Forward</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: var(--teal);">
+        <div class="kpi-label">Online Field Nodes</div>
+        <div class="kpi-value" id="kpiOnline">0 / 2</div>
+        <div class="kpi-sub">Node 01 (3 Loc) · Node 02 (2 Loc)</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: var(--gold);">
+        <div class="kpi-label">Actuated Localities</div>
+        <div class="kpi-value" id="kpiFloods">0 / 5</div>
+        <div class="kpi-sub">Tiles depressed 5–10 mm</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: #475569;">
+        <div class="kpi-label">Avg LoRa Signal Quality</div>
+        <div class="kpi-value">
+          <span id="kpiSigPct">--%</span>
+          <span class="kpi-tag" id="kpiSigLabel">No Link</span>
+        </div>
+        <div class="kpi-sub" id="kpiRssiSub">RSSI: -- dBm</div>
+      </div>
+
+      <div class="kpi-card" style="--accent: var(--teal);">
+        <div class="kpi-label">Active Drainage Rate</div>
+        <div class="kpi-value" id="kpiDrain">0 mm/hr</div>
+        <div class="kpi-sub">Target: 90–100 mm/hr per locality</div>
+      </div>
+    </section>
+
+    <!-- ROW 2: WATER LEVEL GRAPH (ALL 5 LOCALITIES IN CM) + 2-NODE SQUARE MATRIX -->
+    <section class="row-main">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Live Water Level &amp; Hysteresis Thresholds (All 5 Localities)</div>
+            <div class="panel-sub">Depth in centimeters (cm) · Opens &gt; 7.0 cm · Closes after 3 readings &lt; 4.0 cm</div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Locality Zone Control Matrix</div>
+            <div class="panel-sub">Click any square locality block to toggle remote actuation</div>
+          </div>
+        </div>
+
+        <div id="localityMatrix"></div>
+
+        <div class="matrix-legend">
+          <span class="legend-item"><span class="swatch" style="background:#15803d;"></span>Closed (Dry)</span>
+          <span class="legend-item"><span class="swatch" style="background:#0f766e;"></span>Open (Draining)</span>
+          <span class="legend-item"><span class="swatch" style="background:#b45309;"></span>Warning</span>
+          <span class="legend-item"><span class="swatch" style="background:#b91c1c;"></span>Offline</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 3: LORA SIGNAL QUALITY (%) + BATTERY HEALTH (%) -->
+    <section class="row-equal">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">LoRa RF Link Quality (% Signal Strength)</div>
+            <div class="panel-sub">Node 01 &amp; Node 02 normalized 0–100% link reliability (hover for exact dBm)</div>
+          </div>
+        </div>
+        <div class="chart-box-sm">
+          <canvas id="rssiChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Field Node Battery Health (%)</div>
+            <div class="panel-sub">3.7V Li-ion autonomous supply across Node 01 and Node 02</div>
+          </div>
+        </div>
+        <div class="chart-box-sm">
+          <canvas id="batteryChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 4: 2 DETAILED NODE CARDS (3 LOCALITIES + 2 LOCALITIES) -->
+    <div class="section-heading">Field Node Telemetry &amp; Locality Actuator Controls</div>
+    <section class="node-cards-grid" id="nodeCardsGrid"></section>
+
+    <!-- ROW 5: TELEMETRY LOG TABLE -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Verified Store-and-Forward Telemetry Log</div>
+          <div class="panel-sub">Deduplicated via composite Record ID (Hub + Node + Sequence)</div>
+        </div>
+        <input type="text" id="logSearch" class="search-input" placeholder="Search Node or Record ID..." oninput="renderTable()" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Record ID</th>
+              <th>Node</th>
+              <th>Seq #</th>
+              <th>Loc A (cm)</th>
+              <th>Loc B (cm)</th>
+              <th>Loc C (cm)</th>
+              <th>Actuator State</th>
+              <th>LoRa Signal</th>
+              <th>Battery</th>
+              <th>DB Sync</th>
+            </tr>
+          </thead>
+          <tbody id="logTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const LOC_COLORS = {
+      "1A": "#162338", // Deep Navy
+      "1B": "#0f766e", // Deep Teal
+      "1C": "#64748b", // Cool Slate
+      "2A": "#b45309", // Warm Gold
+      "2B": "#9a3412"  // Muted Terracotta
+    };
+
+    let latestLogs = [];
+    let latestRfNode1 = [];
+    let latestRfNode2 = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.innerText = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // ---------------- CHART.JS CONFIGURATION ----------------
+    Chart.defaults.color = "#475569";
+    Chart.defaults.borderColor = "#e5e7eb";
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
+
+    const waterChart = new Chart(document.getElementById("waterChart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          { label: "Node 01 · Loc 1A", data: [], borderColor: LOC_COLORS["1A"], backgroundColor: LOC_COLORS["1A"], borderWidth: 2.3, tension: 0.32, pointRadius: 3, spanGaps: true, fill: false },
+          { label: "Node 01 · Loc 1B", data: [], borderColor: LOC_COLORS["1B"], backgroundColor: LOC_COLORS["1B"], borderWidth: 2.3, tension: 0.32, pointRadius: 3, spanGaps: true, fill: false },
+          { label: "Node 01 · Loc 1C", data: [], borderColor: LOC_COLORS["1C"], backgroundColor: LOC_COLORS["1C"], borderWidth: 2.1, tension: 0.32, pointRadius: 2.8, spanGaps: true, fill: false },
+          { label: "Node 02 · Loc 2A", data: [], borderColor: LOC_COLORS["2A"], backgroundColor: LOC_COLORS["2A"], borderWidth: 2.3, tension: 0.32, pointRadius: 3, spanGaps: true, fill: false },
+          { label: "Node 02 · Loc 2B", data: [], borderColor: LOC_COLORS["2B"], backgroundColor: LOC_COLORS["2B"], borderWidth: 2.1, tension: 0.32, pointRadius: 2.8, spanGaps: true, fill: false },
+          {
+            label: "Flood Threshold (7.0 cm)",
+            data: [],
+            borderColor: "#b91c1c",
+            borderWidth: 1.6,
+            borderDash: [6, 5],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "Recovery Threshold (4.0 cm)",
+            data: [],
+            borderColor: "#15803d",
+            borderWidth: 1.6,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: {
+            min: 0,
+            max: 11,
+            title: { display: true, text: "Water Level (cm)", font: { weight: "600" } }
+          },
+          x: {
+            title: { display: true, text: "Recent Reading Window", font: { weight: "600" } }
+          }
+        },
+        plugins: {
+          legend: { position: "top", labels: { boxWidth: 10, usePointStyle: true, padding: 12 } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y.toFixed(2) + " cm" : "--"}`
+            }
+          }
+        }
+      }
+    });
+
+    const rssiChart = new Chart(document.getElementById("rssiChart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Node 01 (3 Localities)",
+            data: [],
+            borderColor: "#162338",
+            backgroundColor: "rgba(22, 35, 56, 0.08)",
+            borderWidth: 2.3,
+            fill: true,
+            tension: 0.32,
+            pointRadius: 3,
+            spanGaps: true
+          },
+          {
+            label: "Node 02 (2 Localities)",
+            data: [],
+            borderColor: "#0f766e",
+            backgroundColor: "rgba(15, 118, 110, 0.08)",
+            borderWidth: 2.3,
+            fill: true,
+            tension: 0.32,
+            pointRadius: 3,
+            spanGaps: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            title: { display: true, text: "Signal Quality (%)", font: { weight: "600" } }
+          }
+        },
+        plugins: {
+          legend: { position: "top", labels: { boxWidth: 10, usePointStyle: true } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const src = ctx.datasetIndex === 0 ? latestRfNode1 : latestRfNode2;
+                const pt = src[ctx.dataIndex];
+                if (!pt) return `${ctx.dataset.label}: --`;
+                return `${ctx.dataset.label}: ${pt.signal_pct}% (${pt.rssi} dBm)`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const batteryChart = new Chart(document.getElementById("batteryChart"), {
+      type: "bar",
+      data: {
+        labels: ["Node 01 (3 Localities)", "Node 02 (2 Localities)"],
+        datasets: [{
+          label: "Battery %",
+          data: [0, 0],
+          backgroundColor: ["#162338", "#0f766e"],
+          borderRadius: 7,
+          maxBarThickness: 72
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            title: { display: true, text: "Battery Charge (%)", font: { weight: "600" } }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `Charge: ${ctx.parsed.y}%`
+            }
+          }
+        }
+      }
+    });
+
+    // ---------------- HELPERS ----------------
+    function waterBarColor(cm) {
+      if (cm > 7.0) return "#b91c1c";
+      if (cm > 4.0) return "#b45309";
+      return "#0f766e";
+    }
+
+    function cmdBadge(c) {
+      if (c === 1) return `<span class="badge badge-OPEN">OPEN · DRAINING</span>`;
+      if (c === 2) return `<span class="badge badge-CLOSED">CLOSED · DRY</span>`;
+      return `<span class="badge badge-IDLE">IDLE / HOLD</span>`;
+    }
+
+    function padLeft(arr, targetLen) {
+      const pad = Math.max(0, targetLen - arr.length);
+      return Array(pad).fill(null).concat(arr);
+    }
+
+    // ---------------- ACTIONS ----------------
+    async function sendOverride(nodeId, cmd, locality = 0) {
+      await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ node_id: nodeId, cmd: cmd, locality: locality })
+      });
+      const action = cmd === 1 ? "FORCE OPEN" : (cmd === 2 ? "FORCE CLOSE" : "AUTO MODE");
+      const target = locality ? `Locality ${nodeId}${["A", "B", "C"][locality - 1]}` : `All Localities`;
+      showToast(`Sent [${action}] -> Node 0${nodeId} (${target})`);
+    }
+
+    async function simulate(mode) {
+      await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: mode })
+      });
+      showToast(`Simulated ${mode.toUpperCase()} readings for Node 01 (3 Loc) & Node 02 (2 Loc)`);
+      refreshDashboard();
+    }
+
+    async function clearLogs() {
+      if (!confirm("Clear all saved telemetry records from smart_pavement.db?")) return;
+      await fetch("/api/clear", { method: "POST" });
+      showToast("Database cleared cleanly.");
+      refreshDashboard();
+    }
+
+    // ---------------- RENDER SQUARE LOCALITY MATRIX ----------------
+    function renderLocalityMatrix(nodes) {
+      const container = document.getElementById("localityMatrix");
+      container.innerHTML = nodes.map(n => {
+        const gridClass = n.node_id === 1 ? "sq-grid-3" : "sq-grid-2";
+        const squaresHtml = n.localities.map(loc => {
+          let stateClass = "";
+          let stateLabel = "WAITING";
+          let nextCmd = 1;
+          let depthStr = "-- cm";
+
+          if (n.has_data) {
+            depthStr = `${loc.water_cm.toFixed(1)} cm`;
+            if (n.status === "OFFLINE") {
+              stateClass = "state-offline";
+              stateLabel = "OFFLINE";
+            } else if (loc.cmd === 1) {
+              stateClass = "state-open";
+              stateLabel = "OPEN · DRAIN";
+              nextCmd = 2;
+            } else if (n.status === "WARNING") {
+              stateClass = "state-warn";
+              stateLabel = "WARNING";
+            } else {
+              stateClass = "state-dry";
+              stateLabel = "DRY · CLOSED";
+            }
+          }
+
+          return `
+            <div class="loc-square ${stateClass}" onclick="sendOverride(${n.node_id}, ${nextCmd}, ${loc.index})">
+              <div class="sq-code">LOC ${loc.code}</div>
+              <div class="sq-cm">${depthStr}</div>
+              <div class="sq-pill">${stateLabel}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="node-group-box">
+            <div class="node-group-head">
+              <span>${n.name} · ${n.locality_count} Localities</span>
+              <span class="badge badge-${n.status}">${n.has_data ? n.status : "NO DATA"}</span>
+            </div>
+            <div class="${gridClass}">${squaresHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ---------------- RENDER 2 DETAILED NODE CARDS ----------------
+    function renderNodeCards(nodes) {
+      const grid = document.getElementById("nodeCardsGrid");
+      grid.innerHTML = nodes.map(n => {
+        const hasFlood = n.has_data && n.localities.some(l => l.cmd === 1);
+        const statusText = n.has_data ? `${n.status} · ${n.age_sec}s ago` : "WAITING FOR DATA";
+
+        const locRows = n.localities.map(loc => {
+          const pct = Math.min(100, Math.round((loc.water_cm / 10.23) * 100));
+          return `
+            <div class="loc-row">
+              <div class="loc-row-top">
+                <span class="loc-label">
+                  <span class="loc-dot" style="background:${LOC_COLORS[loc.code]}"></span>
+                  ${loc.label}
+                </span>
+                <div class="loc-right">
+                  ${cmdBadge(loc.cmd)}
+                  <span class="loc-cm-val">${n.has_data ? loc.water_cm.toFixed(2) + " cm" : "-- cm"}</span>
+                </div>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%; background:${waterBarColor(loc.water_cm)};"></div>
+              </div>
+              <div class="loc-mini-btns">
+                <button class="mini-btn mini-btn-open" onclick="sendOverride(${n.node_id}, 1, ${loc.index})">Open ${loc.code}</button>
+                <button class="mini-btn" onclick="sendOverride(${n.node_id}, 2, ${loc.index})">Close ${loc.code}</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="node-card ${hasFlood ? 'has-flood' : ''}">
+            <div class="node-card-head">
+              <div class="node-title-wrap">
+                <h3>${n.name} — ${n.locality_count} Localities</h3>
+                <span>433 MHz LoRa Star Endpoint · Seq #${n.seq}</span>
+              </div>
+              <span class="badge badge-${n.status}">${statusText}</span>
+            </div>
+
+            ${locRows}
+
+            <div class="node-footer">
+              <div class="node-metrics">
+                Signal: ${n.has_data ? `${n.signal_pct}% (${n.rssi} dBm)` : "--"} &nbsp;|&nbsp; Battery: ${n.has_data ? `${n.battery}%` : "--"}
+              </div>
+              <div class="node-bulk-btns">
+                <button class="btn btn-accent" onclick="sendOverride(${n.node_id}, 1, 0)">Open All</button>
+                <button class="btn btn-navy" onclick="sendOverride(${n.node_id}, 2, 0)">Close All</button>
+                <button class="btn" onclick="sendOverride(${n.node_id}, 0, 0)">Auto</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ---------------- RENDER TELEMETRY LOG TABLE ----------------
+    function renderTable() {
+      const q = document.getElementById("logSearch").value.toLowerCase();
+      const filtered = latestLogs.filter(r =>
+        r.record_id.toLowerCase().includes(q) || `node 0${r.node_id}`.includes(q)
+      );
+
+      if (filtered.length === 0) {
+        document.getElementById("logTable").innerHTML = `
+          <tr>
+            <td colspan="11" style="text-align:center; color:#64748b; padding:26px;">
+              No telemetry records logged yet. Power on your Master Hub or click <strong>+ Sim Flood</strong> above.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      document.getElementById("logTable").innerHTML = filtered.map(r => `
+        <tr>
+          <td style="color:#64748b;">${r.time_str}</td>
+          <td style="font-family:monospace; font-weight:700; color:#162338;">${r.record_id}</td>
+          <td><strong>Node 0${r.node_id}</strong></td>
+          <td>#${r.seq}</td>
+          <td style="color:${waterBarColor(r.loc_a_cm)}; font-weight:700;">${r.loc_a_cm.toFixed(2)} cm</td>
+          <td style="color:${waterBarColor(r.loc_b_cm)}; font-weight:700;">${r.loc_b_cm.toFixed(2)} cm</td>
+          <td style="color:${r.loc_c_cm !== null ? waterBarColor(r.loc_c_cm) : '#94a3b8'}; font-weight:700;">
+            ${r.loc_c_cm !== null ? r.loc_c_cm.toFixed(2) + " cm" : "—"}
+          </td>
+          <td>${cmdBadge(r.agg_cmd)}</td>
+          <td><strong>${r.signal_pct}%</strong> <span style="color:#64748b; font-size:11px;">(${r.rssi} dBm)</span></td>
+          <td>${r.battery}%</td>
+          <td><span class="badge badge-ONLINE">SYNCED</span></td>
+        </tr>
+      `).join("");
+    }
+
+    // ---------------- MAIN POLLING LOOP ----------------
+    async function refreshDashboard() {
+      try {
+        const res = await fetch("/api/data");
+        const data = await res.json();
+
+        // MQTT Status Pill
+        const dot = document.getElementById("mqttDot");
+        const txt = document.getElementById("mqttText");
+        if (data.mqtt_connected) {
+          dot.classList.remove("offline");
+          txt.innerText = "MQTT Broker: Connected";
+        } else {
+          dot.classList.add("offline");
+          txt.innerText = "MQTT Broker: Reconnecting...";
+        }
+
+        // KPI Cards
+        document.getElementById("kpiTotal").innerText = data.total_records;
+        document.getElementById("kpiOnline").innerText = `${data.stats.online_nodes} / ${data.stats.total_nodes}`;
+        document.getElementById("kpiFloods").innerText = `${data.stats.active_localities} / ${data.stats.total_localities}`;
+        document.getElementById("kpiDrain").innerText = `${data.stats.drainage_rate} mm/hr`;
+
+        if (data.stats.avg_signal_pct !== null) {
+          document.getElementById("kpiSigPct").innerText = `${data.stats.avg_signal_pct}%`;
+          document.getElementById("kpiSigLabel").innerText = data.stats.avg_signal_label;
+          document.getElementById("kpiRssiSub").innerText = `RSSI: ${data.stats.avg_rssi} dBm (433 MHz LoRa)`;
+        } else {
+          document.getElementById("kpiSigPct").innerText = "--%";
+          document.getElementById("kpiSigLabel").innerText = "No Link";
+          document.getElementById("kpiRssiSub").innerText = "RSSI: -- dBm";
+        }
+
+        // 1. Update All-5-Locality Water Level Chart (cm)
+        const len = data.series_length;
+        const xLabels = Array.from({ length: len }, (_, i) => `#${i + 1}`);
+        waterChart.data.labels = xLabels;
+        const keys = ["1A", "1B", "1C", "2A", "2B"];
+        keys.forEach((k, idx) => {
+          waterChart.data.datasets[idx].data = padLeft(data.locality_series[k] || [], len);
+        });
+        waterChart.data.datasets[5].data = xLabels.map(() => 7.0);
+        waterChart.data.datasets[6].data = xLabels.map(() => 4.0);
+        waterChart.update("none");
+
+        // 2. Update LoRa RF Signal Quality Chart (%) for Node 01 & Node 02
+        latestRfNode1 = padLeft(data.rf_series["1"] || [], len);
+        latestRfNode2 = padLeft(data.rf_series["2"] || [], len);
+        rssiChart.data.labels = xLabels;
+        rssiChart.data.datasets[0].data = latestRfNode1.map(p => p ? p.signal_pct : null);
+        rssiChart.data.datasets[1].data = latestRfNode2.map(p => p ? p.signal_pct : null);
+        rssiChart.update("none");
+
+        // 3. Update Battery Chart (Node 01 & Node 02)
+        batteryChart.data.datasets[0].data = data.nodes.map(n => n.battery);
+        batteryChart.data.datasets[0].backgroundColor = data.nodes.map((n, idx) => {
+          if (!n.has_data) return "#cbd5e1";
+          if (n.battery <= 25) return "#b91c1c";
+          if (n.battery <= 50) return "#b45309";
+          return idx === 0 ? "#162338" : "#0f766e";
+        });
+        batteryChart.update("none");
+
+        // 4. Render Matrix, Cards & Table
+        renderLocalityMatrix(data.nodes);
+        renderNodeCards(data.nodes);
+        latestLogs = data.logs;
+        renderTable();
+
+      } catch (err) {
+        console.error("Dashboard poll error:", err);
+      }
+    }
+
+    setInterval(refreshDashboard, 2000);
+    refreshDashboard();
+  </script>
+</body>
+</html>
